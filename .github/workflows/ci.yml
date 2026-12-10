@@ -22,8 +22,36 @@ jobs:
     steps:
       # Actions are pinned by full commit SHA; Dependabot bumps them (version in the comment).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Tests
-        run: echo "replace with the real test command"
+
+      # Python path (repo standard: uv). Runs when uv.lock exists; Python comes from
+      # .python-version, dependencies from pyproject.toml + uv.lock.
+      - if: hashFiles('uv.lock') != ''
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Python tests (uv)
+        if: hashFiles('uv.lock') != ''
+        run: |
+          uv sync --frozen
+          uv run pytest
+
+      # Node path (repo standard: pnpm). Runs when pnpm-lock.yaml exists; pnpm version comes
+      # from package.json "packageManager", Node from .nvmrc.
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Node tests (pnpm)
+        if: hashFiles('pnpm-lock.yaml') != ''
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm test
+
+      # Empty template: neither lockfile yet, so the check passes until a project is added.
+      - name: No project yet
+        if: hashFiles('uv.lock') == '' && hashFiles('pnpm-lock.yaml') == ''
+        run: echo "No uv.lock or pnpm-lock.yaml yet; add a project (see README Setup)."
 
   # Image pattern: build (and smoke-test) on every PR, push to ghcr.io only from main after
   # the tests passed. Only the push job gets packages: write. Replace <name> and uncomment.
