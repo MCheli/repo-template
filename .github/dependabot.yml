@@ -18,7 +18,8 @@ updates:
   #     minor-and-patch:
   #       update-types: [minor, patch]
   #
-  # - package-ecosystem: pip
+  # Python (uv): reads pyproject.toml + uv.lock.
+  # - package-ecosystem: uv
   #   directory: /
   #   schedule:
   #     interval: weekly
@@ -26,6 +27,7 @@ updates:
   #     minor-and-patch:
   #       update-types: [minor, patch]
   #
+  # Node (pnpm): the npm ecosystem reads package.json + pnpm-lock.yaml.
   # - package-ecosystem: npm
   #   directory: /
   #   schedule:
