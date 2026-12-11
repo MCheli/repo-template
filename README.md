@@ -28,14 +28,34 @@ make test    # run the tests (uv run pytest and/or pnpm test)
   pnpm from the lockfiles present). CI's `test` job does the same and switches on by itself
   once `uv.lock` or `pnpm-lock.yaml` is committed.
 
+## Security scans
+
+`.github/workflows/security.yml` runs the shared MCheli scans
+([details](https://github.com/MCheli/.github#security-scans)) on every PR and push to main:
+
+- `security / secrets`: gitleaks over the PR's commits; fails on any secret, plain passwords
+  included (htpasswd lines, `user:pass@` URLs, basic-auth headers, password assignments).
+- `security / deps`: OSV-Scanner over the lockfiles; fails only on HIGH/CRITICAL the PR adds.
+- `security / sast`: Semgrep CE; fails only on new ERROR findings.
+
+Weekly (Saturday, UTC) and on manual dispatch it scans the whole history, checks with TruffleHog
+which leaked keys are still live, and scans the published images. False positives: a
+`gitleaks:allow` / `nosemgrep: <rule>` comment on the line, or the fingerprint in
+`.gitleaksignore` with a comment saying why.
+
+Copilot code review stays off here (only RigReady uses it; repo standard).
+
 ## Starting from this template
 
 1. **Use this template** on GitHub, then clone.
 2. Replace `<name>`, set up the project per the tooling standard above, uncomment the
    Dependabot ecosystems you use in `.github/dependabot.yml` (`uv`, `npm`, `docker`), and check
    the `test` job in `.github/workflows/ci.yml` runs your tests (uncomment the
-   `image`/`release` jobs for a container app).
+   `image`/`release` jobs for a container app). For a container app also list its published
+   image under `images:` in `.github/workflows/security.yml` (e.g. `ghcr.io/mcheli/<name>:latest`,
+   plus `packages: read` in its `permissions`), so the weekly scan checks it.
 3. Add the repo to [MCheli/.github](https://github.com/MCheli/.github) `standard.json`
    (with `test`, and `image` if used, as required checks) and run
    `python3 scripts/repo-standard.py apply --repo <name>` there: squash-only merges,
-   Dependabot, secret scanning, CodeQL and the `main-standard` ruleset (PRs only, signed commits).
+   Dependabot, secret scanning, CodeQL and the `main-standard` ruleset (PRs only, signed commits,
+   and the three `security / ...` checks required, since the caller is already on main).
