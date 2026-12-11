@@ -24,11 +24,13 @@ make test    # run the tests (uv run pytest and/or pnpm test)
 - **Node uses pnpm**: `"packageManager": "pnpm@10.x.y"` (exact) in `package.json`, a
   committed `pnpm-lock.yaml`, and `.nvmrc` with the exact Node the image uses. Install with
   `pnpm install`; no `package-lock.json`.
-- **Current majors, never versions from memory**: scaffold a framework with its official
-  create command at `@latest` (`pnpm create nuxt@latest`, `pnpm create vite@latest`,
-  `uv init`), then add packages with `pnpm add <pkg>` / `uv add <pkg>` so the registry's
-  current version is resolved. Never hand-write a dependency version. CI's
-  `security / majors` fails a PR that adds a dependency at an outdated major.
+- **Current majors, never versions from memory**: Never create a project or write a
+  dependency version from memory. Scaffold with the framework's official create command at
+  @latest (e.g. `pnpm create nuxt@latest`), add packages with `pnpm add <pkg>` / `uv add <pkg>`
+  without a version, and when a version must be written, look it up first at the source
+  (`pnpm view <pkg> version`, `uv pip index versions <pkg>` or
+  https://pypi.org/pypi/<pkg>/json, the framework's current docs) and say where it came from.
+  If an existing project is behind a major, say so and plan the migration.
 - **One command**: `make setup` and `make test` (the template's `Makefile` picks uv and/or
   pnpm from the lockfiles present). CI's `test` job does the same and switches on by itself
   once `uv.lock` or `pnpm-lock.yaml` is committed.
@@ -42,8 +44,9 @@ make test    # run the tests (uv run pytest and/or pnpm test)
   included (htpasswd lines, `user:pass@` URLs, basic-auth headers, password assignments).
 - `security / deps`: OSV-Scanner over the lockfiles; fails only on HIGH/CRITICAL the PR adds.
 - `security / sast`: Semgrep CE; fails only on new ERROR findings.
-- `security / majors`: fails when the PR adds a dependency at a range that excludes its latest
-  major (exemptions with a reason: `.majors-allow`).
+- `security / majors`: report only, never fails a PR and isn't required: a dependency the PR
+  adds at a range that excludes its latest major gets a warning annotation and a row in the
+  job summary (exemptions with a reason: `.majors-allow`).
 
 Weekly (Saturday, UTC) and on manual dispatch it scans the whole history, checks with TruffleHog
 which leaked keys are still live, and scans the published images. False positives: a
