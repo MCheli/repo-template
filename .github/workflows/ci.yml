@@ -14,11 +14,14 @@ on:
 permissions:
   contents: read
 
+# Jobs run on the self-hosted runners on Mark's R630 (label r630, free). A pull request
+# from a fork runs on GitHub's runners instead, so an outside contributor's code never
+# runs on the server (MCheli/.github README, "Runs, permissions and cost").
 jobs:
   # Runs on every pull request (no paths filters, no conditions), so it can be a required
   # check in the repo standard (MCheli/.github standard.json).
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork == true && 'ubuntu-latest' || 'r630' }}
     steps:
       # Actions are pinned by full commit SHA; Dependabot bumps them (version in the comment).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,7 +60,7 @@ jobs:
   # the tests passed. Only the push job gets packages: write. Replace <name> and uncomment.
   #
   # image:
-  #   runs-on: ubuntu-latest
+  #   runs-on: ${{ github.event.pull_request.head.repo.fork == true && 'ubuntu-latest' || 'r630' }}
   #   needs: [test]
   #   steps:
   #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,7 +82,7 @@ jobs:
   # release:
   #   needs: [test, image]
   #   if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-  #   runs-on: ubuntu-latest
+  #   runs-on: ${{ github.event.pull_request.head.repo.fork == true && 'ubuntu-latest' || 'r630' }}
   #   permissions:
   #     contents: read
   #     packages: write
